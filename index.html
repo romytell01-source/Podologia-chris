@@ -12,26 +12,50 @@
     * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
     body { margin: 0; background: var(--fondo); color: var(--texto); }
     .hero { background: var(--azul); color: #fff; padding: 32px 20px 52px; border-bottom-left-radius: 32px; border-bottom-right-radius: 32px; }
-    .wrap { max-width: 500px; margin: -30px auto 48px; padding: 0 16px; }
+    .wrap { max-width: 520px; margin: -30px auto 48px; padding: 0 16px; }
     .card { background: #fff; border: 1px solid var(--borde); border-radius: 26px; padding: 22px; box-shadow: 0 12px 32px rgba(15,23,42,.06); }
-    label { display: block; font-size: 13px; font-weight: 700; margin: 16px 0 6px; color: #1E293B; }
+    label { display: block; font-size: 13px; font-weight: 700; margin: 16px 0 8px; color: #1E293B; }
     input, select { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--borde); font-size: 15px; background: #fff; color: var(--texto); }
     input:focus, select:focus { outline: none; border-color: var(--azul); }
+
+    /* Calendario de días en casillas */
+    .cal-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+    .dia-btn {
+      flex: 0 0 auto; min-width: 78px; padding: 10px 12px; border-radius: 16px;
+      border: 1px solid var(--borde); background: #F8FAFC; color: var(--texto);
+      text-align: center; cursor: pointer; transition: .15s;
+    }
+    .dia-btn .d-sem { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+    .dia-btn .d-num { font-size: 16px; font-weight: 800; margin-top: 2px; }
+    .dia-btn.activo { background: var(--azul); border-color: var(--azul); color: #fff; }
+    .dia-btn.activo .d-sem { color: rgba(255,255,255,.85); }
+
+    .horas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; margin-top: 8px; }
+    .hora-btn {
+      padding: 11px 12px; border-radius: 14px; border: 1px solid var(--borde);
+      background: #fff; color: var(--texto); font-size: 13px; font-weight: 700;
+      cursor: pointer; text-align: left; line-height: 1.25;
+    }
+    .hora-btn span { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+    .hora-btn.activo { border-color: var(--azul); background: #EFF6FF; color: #1D4ED8; }
+    .hora-btn.activo span { color: #2563EB; }
+
     .resumen { background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 16px; padding: 14px; margin-top: 16px; font-size: 14px; color: #1E3A8A; }
     .checks { margin-top: 16px; font-size: 13px; color: var(--muted); display: grid; gap: 10px; }
     .checks label { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-weight: 500; line-height: 1.4; }
     .checks input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--azul); }
-    button { width: 100%; margin-top: 20px; padding: 15px; border: 0; border-radius: 999px; background: #10B981; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(16,185,129,.25); }
-    button:disabled { opacity: .6; cursor: not-allowed; }
+    button.enviar { width: 100%; margin-top: 20px; padding: 15px; border: 0; border-radius: 999px; background: #10B981; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(16,185,129,.25); }
+    button.enviar:disabled { opacity: .6; cursor: not-allowed; }
     .msg { margin-top: 16px; font-size: 14px; padding: 16px; border-radius: 16px; display: none; line-height: 1.5; }
     .ok { display: block; background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; }
     .err { display: block; background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; }
     .aviso-pago { background: #fff; border-radius: 12px; padding: 12px; margin-top: 10px; border: 1px dashed #6EE7B7; font-size: 13px; color: #0F172A; }
+    .vacio { font-size: 13px; color: var(--muted); padding: 10px 0; }
   </style>
 </head>
 <body>
   <div class="hero">
-    <div style="max-width:500px;margin:0 auto">
+    <div style="max-width:520px;margin:0 auto">
       <div style="font-size:13px;font-weight:600;opacity:.9">Agendamiento Online</div>
       <h1 style="margin:4px 0 0;font-size:24px;font-weight:800">Podología Chris</h1>
       <p style="margin:6px 0 0;font-size:13px;opacity:.85">Atención clínica profesional • En Consulta y Domicilio</p>
@@ -41,20 +65,19 @@
   <div class="wrap">
     <form class="card" id="formReserva">
       <label>1. Elige el tratamiento</label>
-      <select id="servicio">
-        <option value="Podología Clínica General" data-precio="20000">Podología Clínica General — $20.000 CLP</option>
-        <option value="Tratamiento Uña Encarnada" data-precio="25000">Tratamiento Uña Encarnada — $25.000 CLP</option>
-        <option value="Atención Pie Diabético" data-precio="22000">Atención Pie Diabético — $22.000 CLP</option>
-        <option value="Atención a Domicilio" data-precio="28000">Atención a Domicilio — $28.000 CLP</option>
-      </select>
+      <select id="servicio"></select>
 
-      <label>2. Elige día y hora disponible</label>
-      <select id="slot" required><option value="">Cargando horarios disponibles...</option></select>
+      <label>2. Elige un día disponible</label>
+      <div class="cal-bar" id="diasBar"><div class="vacio">Cargando días...</div></div>
 
-      <label>3. Tu nombre completo</label>
+      <label>3. Elige la hora</label>
+      <div class="horas-grid" id="horasGrid"><div class="vacio">Selecciona un día para ver horarios.</div></div>
+      <input type="hidden" id="slotSeleccionado" required />
+
+      <label>4. Tu nombre completo</label>
       <input id="nombre" required placeholder="Ej. Camila Navarro" />
 
-      <label>4. Tu WhatsApp</label>
+      <label>5. Tu WhatsApp</label>
       <input id="telefono" type="tel" required placeholder="+56 9 9123 4567" />
 
       <div class="checks">
@@ -65,43 +88,144 @@
 
       <div class="resumen" id="resumen">Total servicio: $20.000 CLP · Abono reserva (50%): <strong>$10.000 CLP</strong></div>
 
-      <button type="submit" id="btnEnviar">Solicitar mi hora</button>
+      <button type="submit" class="enviar" id="btnEnviar">Solicitar mi hora</button>
       <div class="msg" id="msg"></div>
     </form>
   </div>
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbz0wWSErbykHrlG0S4e--IXGohc_by_kjXoG2gixC-NngcBHkUlUK4wcQHctQSsglSE/exec";
-    const DATOS_BANCO_HTML = ""; // Opcional: agrega aquí los datos bancarios cuando los tengas
+    const DATOS_BANCO_HTML = "";
+
+    // Servicios de respaldo (si no usas pestaña Servicios en Sheets)
+    const SERVICIOS_DEFAULT = [
+      { nombre: "Podología Clínica General", precio_clp: 20000 },
+      { nombre: "Tratamiento Uña Encarnada", precio_clp: 25000 },
+      { nombre: "Atención Pie Diabético", precio_clp: 22000 },
+      { nombre: "Atención a Domicilio", precio_clp: 28000 }
+    ];
+
+    let slotsPorDia = {};
+    let diaActivo = "";
 
     const servicioEl = document.getElementById("servicio");
-    const slotEl = document.getElementById("slot");
+    const diasBar = document.getElementById("diasBar");
+    const horasGrid = document.getElementById("horasGrid");
+    const slotInput = document.getElementById("slotSeleccionado");
     const resumenEl = document.getElementById("resumen");
     const msgEl = document.getElementById("msg");
     const btnEnviar = document.getElementById("btnEnviar");
 
+    function limpiarFecha(raw) {
+      if (!raw) return "";
+      const s = String(raw).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (isNaN(d)) return s.slice(0, 10);
+      // En Sheets, fechas guardadas como medianoche UTC pueden correrse un día en -03/-04 si no se usa UTC
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(d.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function limpiarHora(raw) {
+      if (!raw) return "";
+      const s = String(raw).trim();
+      const match = s.match(/(\d{1,2}:\d{2})/);
+      if (match) return match[1].padStart(5, "0");
+      const d = new Date(s);
+      if (!isNaN(d)) {
+        const hh = String(d.getUTCHours()).padStart(2, "0");
+        const mm = String(d.getUTCMinutes()).padStart(2, "0");
+        return `${hh}:${mm}`;
+      }
+      return s;
+    }
+
+    function etiquetaDia(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const fecha = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+      const sem = fecha.toLocaleDateString("es-CL", { weekday: "short", timeZone: "UTC" }).replace(".", "");
+      const num = fecha.toLocaleDateString("es-CL", { day: "2-digit", month: "short", timeZone: "UTC" });
+      return { sem, num };
+    }
+
+    function renderServicios(lista) {
+      const arr = Array.isArray(lista) && lista.length ? lista : SERVICIOS_DEFAULT;
+      servicioEl.innerHTML = arr.map(s => {
+        const p = Number(s.precio_clp || 20000);
+        return `<option value="${s.nombre}" data-precio="${p}">${s.nombre} — $${p.toLocaleString("es-CL")} CLP</option>`;
+      }).join("");
+      actualizarResumen();
+    }
+
     function actualizarResumen() {
-      const precio = Number(servicioEl.selectedOptions[0].dataset.precio || 20000);
+      const opt = servicioEl.selectedOptions[0];
+      const precio = Number(opt?.dataset?.precio || 20000);
       const abono = Math.round(precio / 2);
       resumenEl.innerHTML = `Total servicio: $${precio.toLocaleString("es-CL")} CLP · Abono reserva (50%): <strong>$${abono.toLocaleString("es-CL")} CLP</strong>`;
     }
 
+    function seleccionarDia(iso) {
+      diaActivo = iso;
+      slotInput.value = "";
+      [...diasBar.querySelectorAll(".dia-btn")].forEach(b => {
+        b.classList.toggle("activo", b.dataset.dia === iso);
+      });
+      const horas = slotsPorDia[iso] || [];
+      if (!horas.length) {
+        horasGrid.innerHTML = `<div class="vacio">Sin horas libres este día.</div>`;
+        return;
+      }
+      horasGrid.innerHTML = horas.map(s => {
+        const mod = s.modalidad === "domicilio" ? "A Domicilio" : "En Consulta";
+        return `<button type="button" class="hora-btn" data-slot="${s.slot_id}">${s.hora_limpia} hrs<span>${mod}</span></button>`;
+      }).join("");
+      horasGrid.querySelectorAll(".hora-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          horasGrid.querySelectorAll(".hora-btn").forEach(x => x.classList.remove("activo"));
+          btn.classList.add("activo");
+          slotInput.value = btn.dataset.slot;
+        });
+      });
+    }
+
     async function cargarSlots() {
-      slotEl.innerHTML = `<option value="">Cargando horarios...</option>`;
+      diasBar.innerHTML = `<div class="vacio">Cargando días...</div>`;
+      horasGrid.innerHTML = `<div class="vacio">Cargando horarios...</div>`;
+      slotsPorDia = {};
       try {
         const res = await fetch(`${API_URL}?action=slots_disponibles`);
         const data = await res.json();
-        const slots = data.slots || [];
-        if (!slots.length) {
-          slotEl.innerHTML = `<option value="">Sin horas disponibles por ahora</option>`;
+        if (Array.isArray(data.servicios) && data.servicios.length) {
+          renderServicios(data.servicios);
+        }
+        const slots = (data.slots || []).map(s => ({
+          ...s,
+          fecha_limpia: limpiarFecha(s.fecha),
+          hora_limpia: limpiarHora(s.hora_inicio)
+        }));
+        slots.forEach(s => {
+          if (!slotsPorDia[s.fecha_limpia]) slotsPorDia[s.fecha_limpia] = [];
+          slotsPorDia[s.fecha_limpia].push(s);
+        });
+        const dias = Object.keys(slotsPorDia).sort();
+        if (!dias.length) {
+          diasBar.innerHTML = `<div class="vacio">Sin días disponibles por ahora.</div>`;
+          horasGrid.innerHTML = "";
           return;
         }
-        slotEl.innerHTML = slots.map(s => {
-          const mod = s.modalidad === "domicilio" ? "A Domicilio" : "En Consulta";
-          return `<option value="${s.slot_id}">${s.fecha} • ${s.hora_inicio} hrs (${mod})</option>`;
+        diasBar.innerHTML = dias.map(iso => {
+          const { sem, num } = etiquetaDia(iso);
+          return `<button type="button" class="dia-btn" data-dia="${iso}"><div class="d-sem">${sem}</div><div class="d-num">${num}</div></button>`;
         }).join("");
+        diasBar.querySelectorAll(".dia-btn").forEach(btn => {
+          btn.addEventListener("click", () => seleccionarDia(btn.dataset.dia));
+        });
+        seleccionarDia(diaActivo && slotsPorDia[diaActivo] ? diaActivo : dias[0]);
       } catch {
-        slotEl.innerHTML = `<option value="">Error al cargar horas</option>`;
+        diasBar.innerHTML = `<div class="vacio">Error al cargar horarios.</div>`;
       }
     }
 
@@ -116,7 +240,12 @@
 
     document.getElementById("formReserva").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!slotEl.value) return;
+      if (!slotInput.value) {
+        msgEl.className = "msg err";
+        msgEl.textContent = "Selecciona primero un día y una hora disponible.";
+        msgEl.style.display = "block";
+        return;
+      }
       btnEnviar.disabled = true;
       btnEnviar.textContent = "Registrando solicitud...";
       msgEl.className = "msg";
@@ -125,7 +254,7 @@
       const abono = Math.round(precio / 2);
       const payload = {
         action: "crear_solicitud",
-        slot_id: slotEl.value,
+        slot_id: slotInput.value,
         nombre: document.getElementById("nombre").value.trim(),
         telefono: normalizarE164(document.getElementById("telefono").value),
         servicio: servicioEl.value,
@@ -144,8 +273,8 @@
         if (!data.ok) {
           msgEl.className = "msg err";
           msgEl.textContent = data.error === "horario_no_disponible"
-            ? "Ese horario acaba de ser reservado por otra persona. Elige otro disponible."
-            : "No se pudo registrar la reserva. Intenta nuevamente.";
+            ? "Ese horario acaba de ser reservado. Actualizamos las horas."
+            : "No se pudo registrar la reserva.";
           msgEl.style.display = "block";
           cargarSlots();
           return;
@@ -155,13 +284,10 @@
           : `<div class="aviso-pago">Chris te enviará los datos de transferencia por WhatsApp para completar el abono de <strong>$${abono.toLocaleString("es-CL")} CLP</strong> dentro de 24 horas.</div>`;
 
         msgEl.className = "msg ok";
-        msgEl.innerHTML = `
-          ✅ <strong>¡Hora pre-reservada! (Folio ${data.cita_id})</strong><br>
-          Tienes <strong>24 horas</strong> para abonar el 50% y dejar tu cita confirmada.
-          ${bloqueBanco}
-        `;
+        msgEl.innerHTML = `✅ <strong>¡Hora pre-reservada! (Folio ${data.cita_id})</strong><br>Tienes <strong>24 horas</strong> para abonar el 50%.${bloqueBanco}`;
         msgEl.style.display = "block";
         e.target.reset();
+        slotInput.value = "";
         actualizarResumen();
         cargarSlots();
       } catch {
@@ -174,8 +300,9 @@
       }
     });
 
-    actualizarResumen();
+    renderServicios(SERVICIOS_DEFAULT);
     cargarSlots();
   </script>
 </body>
 </html>
+
